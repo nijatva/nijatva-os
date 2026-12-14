@@ -39,6 +39,110 @@ Every feature below is in the right-hand column, or it is not here.
 
 ---
 
+# Building a new app
+
+This is the part worth reading twice. Every repository you need, in the order you need it.
+
+## Step 0 — the four you must understand first
+
+| Repository | What it gives you | Read |
+|---|---|---|
+| **nijatva-design** | the palette, the radius, the icons, the contrast check | [BUILDING-WITH](https://github.com/nijatva/nijatva-design/blob/main/BUILDING-WITH.md) |
+| **nijatva-core** | `:signature` theme, `:ui` view builders, `:logging` | [BUILDING-WITH](https://github.com/nijatva/nijatva-core/blob/main/BUILDING-WITH.md) |
+| **nijatva-templates** | the project every new app starts from | [BUILDING-WITH](https://github.com/nijatva/nijatva-templates/blob/main/BUILDING-WITH.md) |
+| **nijatva-qa** | the checks a release must pass | [BUILDING-WITH](https://github.com/nijatva/nijatva-qa/blob/main/BUILDING-WITH.md) |
+
+## Step 1 — generate the project
+
+```bash
+pip install copier
+copier copy gh:nijatva/nijatva-templates ./nijatva-myapp
+```
+
+Answer the questions. `signing_cert_sha256` is the one people skip, and the app will build but never
+publish without it.
+
+The template already gives you a working screen, the privacy banner, Hindi strings, the CI
+workflows, the permission policy, and the five traps that have broken a build in this suite.
+
+## Step 2 — pick a class, then the permissions
+
+The class decides what the app may ask for. It is not a label; CI fails the build if the manifest
+asks for anything outside it.
+
+```
+utility         no network, no storage beyond its own
+media           reads media, no network
+media-online    reads media, network on demand
+phone           calls, SMS, contacts
+browser         network, unrestricted by class
+file-manager    broad storage
+vault           the vault permission, nothing else
+launcher        contacts, wallpaper, usage stats
+```
+
+**Change the policy table first, then the manifest.** Never the other way round.
+
+## Step 3 — the theme
+
+```java
+SignatureTheme.background(context)   // the window
+SignatureTheme.surface(context)      // a card
+SignatureTheme.accent(context)       // the chosen accent
+SignatureTheme.onAccent(accent)      // text on an accent fill — measured, never white
+SignatureTheme.onSurface(context)    // body text
+SignatureTheme.muted(context)        // secondary text
+SignatureTheme.hairline(context)     // borders
+```
+
+Compose apps use Material You on API 31+ and these colours below it. `nijatva-settings` is the
+reference: one theme, no accent picker, the wallpaper decides.
+
+## Step 4 — add the cross-app pieces, only if the app needs them
+
+| Repository | Add it when | Read |
+|---|---|---|
+| **nijatva-hub** | the app's content should appear in the launcher's search | [BUILDING-WITH](https://github.com/nijatva/nijatva-hub/blob/main/BUILDING-WITH.md) |
+| **nijatva-unisearch** | the app should answer the phone's search button | [BUILDING-WITH](https://github.com/nijatva/nijatva-unisearch/blob/main/BUILDING-WITH.md) |
+| **nijatva-vault** | the app stores something a person would not want in a backup | [BUILDING-WITH](https://github.com/nijatva/nijatva-vault/blob/main/BUILDING-WITH.md) |
+| **nijatva-reader-engine** | the app needs to extract an article from a web page | source |
+| **nijatva-web-store** | the app is the browser and needs userscripts | source |
+
+Most apps need **none** of these. Adding the hub to a calculator is how a suite becomes a pile.
+
+## Step 5 — ship it
+
+| Repository | What it does | Read |
+|---|---|---|
+| **nijatva-suite** | the signed index. A release is not published until the index says so. | [BUILDING-WITH](https://github.com/nijatva/nijatva-suite/blob/main/BUILDING-WITH.md) |
+| **nijatva-appstore** | installs from that index after verifying the APK and its certificate | [BUILDING-WITH](https://github.com/nijatva/nijatva-appstore/blob/main/BUILDING-WITH.md) |
+| **nijatva-index** | the crawler that packs the index | source |
+| **nijatva-appstore-catalog** | the catalogue the index is built from | source |
+| **nijatva-interop-tests** | proves the new app did not break a contract with an existing one | [BUILDING-WITH](https://github.com/nijatva/nijatva-interop-tests/blob/main/BUILDING-WITH.md) |
+
+**Tag; never create a release by hand.** `gh release create` makes the CI publish job fail with
+`a release with the same tag name already exists`, and the release then has no APK.
+
+## The whole path, on one line
+
+```
+design -> core -> templates -> [class + permissions] -> [hub | vault | unisearch]
+       -> suite -> appstore -> interop-tests
+```
+
+## What a new app must never do
+
+```
+copy SignatureTheme into the app      depend on com.nijatva:signature
+write a colour literal                read the theme
+commit a keystore or an APK           CI holds the key
+create a release by hand              push a tag
+ask for a permission outside its class  change the policy table first
+add the hub when it has nothing to search  leave it out
+```
+
+---
+
 ## The layers
 
 ```
@@ -46,7 +150,9 @@ SHELL        launcher · settings · keyboard · appstore
 APPS         notes files photos camera music video contacts dialer messages
              clock calendar tasks expenses pdf qr recorder rss calc translate
 FOUNDATION   core · design · qa · templates · suite · hub · unisearch
-             interop-tests · vault · reader-engine · web-store
+             interop-tests · vault · reader-engine · web-store · index
+             appstore-catalog
+OTHER        .github (org profile) · os (this page) · WorkSpace · github.io (website)
 ```
 
 The foundation is what makes thirty apps feel like one. Without it they are thirty apps with thirty
@@ -79,7 +185,7 @@ palettes, which is what they were three weeks ago.
 
 | App | State |
 |---|---|
-| **Launcher** | 57 files, five screens, At a Glance, hub search — build failing on signing |
+| **Launcher** | 57 files, five screens, At a Glance, hub search — release build blocked on the signing secret |
 | **Files** | 22 screens, the most complete app that has never shipped |
 | **Keyboard** | Hinglish transliteration, learned word store |
 | **Tasks** | four filters, reminders — CI green |
@@ -95,29 +201,9 @@ palettes, which is what they were three weeks ago.
 
 ### Planned
 
-**Vault** — the crypto lives inside Notes today, and the repository holds a working app
+**Vault** — the crypto lives inside Notes today; the repository holds a working app
 **Sampark** — contacts, dialer and messages as one Kotlin app
-**Appstore** — installs from the signed index
-
----
-
-## The foundation
-
-| Repository | What it is | Doc |
-|---|---|---|
-| **core** | `:signature` theme and identity, `:ui` view builders, `:logging` crash capture. No AndroidX, no Compose, no Kotlin — so a Java app and a Kotlin app use it the same way. | [BUILDING-WITH](https://github.com/nijatva/nijatva-core/blob/main/BUILDING-WITH.md) |
-| **design** | the tokens, the icons, and the scripts that prove the palette still passes 4.5:1 | [BUILDING-WITH](https://github.com/nijatva/nijatva-design/blob/main/BUILDING-WITH.md) |
-| **qa** | APK scanning, permission policy, crash grouping, UI drift | [BUILDING-WITH](https://github.com/nijatva/nijatva-qa/blob/main/BUILDING-WITH.md) |
-| **templates** | the copier project every new app starts from | [BUILDING-WITH](https://github.com/nijatva/nijatva-templates/blob/main/BUILDING-WITH.md) |
-| **suite** | the signed index and the release policy | [BUILDING-WITH](https://github.com/nijatva/nijatva-suite/blob/main/BUILDING-WITH.md) |
-| **hub** | the local search index behind a signature permission | [BUILDING-WITH](https://github.com/nijatva/nijatva-hub/blob/main/BUILDING-WITH.md) |
-| **unisearch** | answers Android's own search intent | [BUILDING-WITH](https://github.com/nijatva/nijatva-unisearch/blob/main/BUILDING-WITH.md) |
-| **interop-tests** | the contracts between apps, which no single build checks | [BUILDING-WITH](https://github.com/nijatva/nijatva-interop-tests/blob/main/BUILDING-WITH.md) |
-| **vault** | AES-256-GCM storage behind a signature provider | [BUILDING-WITH](https://github.com/nijatva/nijatva-vault/blob/main/BUILDING-WITH.md) |
-| **appstore** | installs from the signed index after verifying the APK | [BUILDING-WITH](https://github.com/nijatva/nijatva-appstore/blob/main/BUILDING-WITH.md) |
-
-**Start here to build an app:** read `templates/BUILDING-WITH.md`, generate the project, then
-`core/BUILDING-WITH.md` for the theme and the view kit.
+**Gallery** — superseded by Photos, kept for the archive
 
 ---
 
@@ -140,18 +226,18 @@ palettes, which is what they were three weeks ago.
 
 ## Known problems, today
 
-This section exists because a page that lists only successes is a page nobody trusts.
+A page that lists only successes is a page nobody trusts.
 
 | Repository | Problem | Cause |
 |---|---|---|
 | **launcher** | release build fails | `KeytoolException: Failed to read key nijatva` — the signing secret |
-| **templates** | "the generated files are well formed" fails | a generated app does not match the template |
-| **calc** | CI fails | `could not read Username for github.com` — the sibling checkout has no token |
-| **index** | "Crawl and pack" fails | needs investigating |
-| **clock** | `verify-indexed` fails | historical: it ran before the APK was attached to the release |
-| **.github, os, sampark, interop-tests, appstore-catalog** | no CI at all | no workflow |
+| **templates** | "the generated files are well formed" fails | the check ran against the repo root, not `template/` — fixed, needs a run |
+| **calc** | CI fails | cloned `nijatva/no-gms-check`, which does not exist — fixed, needs a run |
+| **index** | "Crawl and pack" fails | under investigation |
+| **clock** | `verify-indexed` fails | historical: it ran before the APK was attached |
+| **.github, os, sampark, interop-tests, appstore-catalog** | no CI | no workflow |
 
-Everything else — **34 repositories** — is green.
+**34 of 45 repositories are green.**
 
 ## The rule everything follows
 
