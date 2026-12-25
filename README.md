@@ -207,12 +207,12 @@ palettes, which is what they were three weeks ago.
 
 ---
 
-## Feature matrix against a Pixel
+## Feature matrix against stock Android
 
-| Pixel feature | Nijatva | Notes |
+| Stock Android feature | Nijatva | Notes |
 |---|---|---|
 | Material You dynamic colour | **yes** | launcher and settings; the rest follow as they migrate |
-| At a Glance | **yes** | time, date, next alarm. Calendar is blocked on a permission |
+| Home-screen glance block | **yes** | time, date, next alarm. Calendar is blocked on a permission |
 | App drawer with search | **yes** | local, plus a hub that searches inside notes, files and photos |
 | Long-press shortcuts | **yes** | `QuickActions.kt` |
 | Folders, dock, widgets | **yes** | |
@@ -220,7 +220,7 @@ palettes, which is what they were three weeks ago.
 | Recents / overview | **no** | needs `PACKAGE_USAGE_STATS`, which the policy already allows |
 | Adaptive icon masks | **partial** | `IconShapes.kt`, not confirmed against the system mask |
 | Wallpaper-based theming | **yes** | Material You, API 31+ |
-| Google apps | **no** | by design — no Play Services, no account |
+| Google apps | **no** | by design — nothing to sign into |
 
 ---
 
